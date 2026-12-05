@@ -16,6 +16,28 @@ autoinstall:
     - 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEVcZWg6VYVwy51IVhAASADoJGFq35wq6n+Q9n3Kn02k'
     install-server: true
   updates: security
+  late-commands:
+    # PXE can copy the installation lease's DNS into Netplan as static nameservers.
+    - - python3
+      - -c
+      - |
+        import sys
+        from pathlib import Path
+
+        import yaml
+
+        path = Path(sys.argv[1])
+        config = yaml.safe_load(path.read_text())
+        for link in config["network"].get("ethernets", {}).values():
+            if link.get("dhcp4") or link.get("dhcp6"):
+                link.pop("nameservers", None)
+                for family in ("dhcp4-overrides", "dhcp6-overrides"):
+                    if family in link:
+                        link[family].pop("use-dns", None)  # DHCP DNS is enabled by default.
+                link.setdefault("ra-overrides", {})["use-dns"] = False
+        path.write_text(yaml.safe_dump(config, sort_keys=False))
+      - /target/etc/netplan/00-installer-config.yaml
+    - [curtin, in-target, --, netplan, generate]
   shutdown: poweroff
   user-data:
     write_files:

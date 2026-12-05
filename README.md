@@ -1,5 +1,13 @@
 # ubuntu-server-autoinstall
 
+## DNS after installation
+
+On wired interfaces configured by DHCP, the installed system gets its DNS
+servers from the current lease. The installer removes the PXE network's DNS
+servers and search suffixes from the target Netplan file before first boot.
+IPv6 router advertisements can still supply routes, but DHCP supplies the DNS
+servers. Moving the machine to another subnet updates the resolvers with the new lease.
+
 ## Post-install provisioning
 
 `user-data` carries a nested `autoinstall.user-data` block that cloud-init
